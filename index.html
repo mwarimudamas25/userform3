@@ -364,10 +364,13 @@ outline: 2px solid #007bff;
 
 
 <form id="info-form1" class="info-form">
-<label for="name1">Andikamo KODE yawe (Shyiramo IZINA ushaka kuko ari ukwitoza nurangiza umanuke hasi👇 guhitamo Akarere):</label>
-<input type="text" id="name1" name="name1" required><br>
 
+ <label for="code1" style="font-weight:bold;">
+  Shyiramo NYT01012025000001/P <span style="color:red;">*</span>
+</label>
+<input type="text" id="code1" maxlength="19" placeholder="NYT01012025000001/P">
 
+  <br>
 <label for="category1">Ikiciro:</label>
 <input type="text" id="category1" name="category1" value="Uruhushya rw'Agateganyo" readonly><br>
 
@@ -1361,16 +1364,29 @@ sessionStorage.setItem("quiz" + currentQuiz + "_submitted", "true");
       if (userAnswers[i] === correctAnswers[i]) score++;
     }
 
-    const total = correctAnswers.length;
-    const percentage = Math.round((score / total) * 100);
+  const total = correctAnswers.length;
+const percentage = Math.round((score / total) * 100);
 
-    const resEl = document.getElementById("result" + currentQuiz);
-    const name = document.getElementById("name" + currentQuiz).value;
-    const district = document.getElementById("district" + currentQuiz).value;
-    const dateObj = document.getElementById("date" + currentQuiz).valueAsDate;
-    const dateStr = dateObj.getDate() + "/" + (dateObj.getMonth() + 1) + "/" + dateObj.getFullYear();
-    const pass = score >= 12;
+const resEl = document.getElementById("result" + currentQuiz);
 
+const codeEntered = document.getElementById("code" + currentQuiz).value.toUpperCase();
+const district = document.getElementById("district" + currentQuiz).value;
+const dateObj = document.getElementById("date" + currentQuiz).valueAsDate;
+
+const dateStr = dateObj.getDate() + "/" + (dateObj.getMonth() + 1) + "/" + dateObj.getFullYear();
+
+const pass = score >= 12;
+
+// 🔵 Code → Name mapping (example)
+const codeToName = {
+  "NYT01012025000001/P": "JOHN",
+  // Later: add many mappings here…
+};
+
+// If code not found in DB, show the code itself (fallback)
+const realName = codeToName[codeEntered] || codeEntered;
+
+// 🟥 Render Result
 resEl.innerHTML = `
   <div style="
     border:1px solid #cce0ff;
@@ -1385,7 +1401,7 @@ resEl.innerHTML = `
       Amanota y'ikizami
     </div>
 
-     <div><strong style="color:#1134A6;">Amazina y'uwakoze ikizami:</strong> <span style="color:#1134A6;">${name}</span></div>
+    <div><strong style="color:#1134A6;">Amazina y'uwakoze ikizami:</strong> <span style="color:#1134A6;">${realName}</span></div>
     <div><strong style="color:#1134A6;">Icyiciro:</strong> <span style="color:#1134A6;">Uruhushya rw'Agateganyo</span></div>
     <div><strong style="color:#1134A6;">Ubwoko bw'ikizami:</strong> <span style="color:#1134A6;">Ikizami cyo gutwara ibinyabiziga</span></div>
     <div><strong style="color:#1134A6;">Akarere wakoreyemo:</strong> <span style="color:#1134A6;">${district}</span></div>
@@ -1571,47 +1587,52 @@ function backToSelection() {
       window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     }
   }, 300);
-}
+// VALID CODES (expand later)
+const validCodes = ["NYT01012025000001/P"];
+const validSet = new Set(validCodes.map(c => c.toUpperCase()));
 
-// Name input: allow only letters and uppercase; show Proceed when form is complete
-document.querySelectorAll('input[id^="name"]').forEach(input => {
-  input.addEventListener('input', function() {
-    this.value = this.value.replace(/[^A-Za-z]/g, '').toUpperCase();
+document.querySelectorAll('input[id^="code"]').forEach(input => {
+  input.addEventListener('input', function () {
+
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9\/]/g, "");
+
+    if (this.value.length === 19) {
+      if (validSet.has(this.value)) {
+        const districtSelect = document.getElementById('district' + currentQuiz);
+        if (districtSelect) districtSelect.focus();
+      } else {
+        alert("Andika KODE neza witonze");
+        this.value = "";
+      }
+    }
     checkForm();
   });
-});
-document.querySelectorAll('select[id^="district"]').forEach(select => {
-  select.addEventListener('change', checkForm);
 });
 
 document.addEventListener("input", checkForm);
 
 function checkForm() {
-  // 🔒 STOP if quiz already started
   if (quizStarted) return;
   if (!currentQuiz) return;
 
-  const name = document.getElementById('name' + currentQuiz)?.value.trim();
+  const codeEl = document.getElementById('code' + currentQuiz);
   const district = document.getElementById('district' + currentQuiz)?.value;
   const proceedBtn = document.getElementById('proceed' + currentQuiz);
 
   if (!proceedBtn) return;
 
-  if (name !== '' && district !== '') {
-    proceedBtn.style.display = 'inline-block';
+  const code = codeEl ? codeEl.value : "";
 
-    // ✅ AUTO-SCROLL ONLY BEFORE QUIZ STARTS
+  if (code.length === 19 && district !== "") {
+    proceedBtn.style.display = "inline-block";
+
     setTimeout(() => {
       if (!quizStarted) {
-        proceedBtn.scrollIntoView({
-          behavior: "smooth",
-          block: "center"
-        });
+        proceedBtn.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }, 150);
-
   } else {
-    proceedBtn.style.display = 'none';
+    proceedBtn.style.display = "none";
   }
 }
 
